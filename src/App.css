@@ -1,0 +1,700 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
+
+/* =============================================
+   ROOT & GLOBAL
+   ============================================= */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --navy:        #0f1923;
+  --navy-light:  #1a2535;
+  --gold:        #e8a020;
+  --gold-light:  #fbbf24;
+  --accent:      #0ea5e9;
+  --accent-dark: #0284c7;
+  --surface:     #ffffff;
+  --surface-2:   #f8fafc;
+  --surface-3:   #f1f5f9;
+  --border:      #e2e8f0;
+  --border-dark: #cbd5e1;
+  --text-primary:   #0f172a;
+  --text-secondary: #475569;
+  --text-muted:     #94a3b8;
+  --text-white:     #ffffff;
+  --green:  #10b981;
+  --amber:  #f59e0b;
+  --red:    #ef4444;
+  --indigo: #6366f1;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.10), 0 4px 12px rgba(0,0,0,0.06);
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--surface-2) !important;
+  color: var(--text-primary);
+  margin: 0;
+  line-height: 1.6;
+}
+
+#root {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+/* =============================================
+   TOP BAR / HEADER
+   ============================================= */
+.app-topbar {
+  background: var(--navy) !important;
+  color: var(--text-white) !important;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  backdrop-filter: blur(12px);
+}
+
+.app-topbar .logo-bg {
+  background: rgba(255,255,255,0.06) !important;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-sm) !important;
+  padding: 6px 10px;
+}
+
+/* =============================================
+   MAIN LAYOUT SHELL
+   ============================================= */
+.app-shell,
+.dashboard-shell {
+  background: var(--surface-2) !important;
+  min-height: 100vh;
+}
+
+/* =============================================
+   TYPOGRAPHY
+   ============================================= */
+.force-white {
+    color: #ffffff !important;
+}
+
+h1, h2, h3, h4, h5 {
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text-primary) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em;
+}
+
+.header-title {
+  font-size: 1.75rem;
+  font-weight: 800 !important;
+  color: var(--text-primary) !important;
+  letter-spacing: -0.03em;
+}
+
+.header-subtitle {
+  font-size: 0.9375rem;
+  color: var(--text-secondary) !important;
+  font-weight: 500 !important;
+}
+
+/* Form field labels — larger, bolder */
+label {
+  font-size: 0.875rem !important;
+  font-weight: 700 !important;
+  color: #1e293b !important;
+  letter-spacing: 0;
+  text-transform: none !important;
+}
+
+/* =============================================
+   CARDS & CONTAINERS
+   ============================================= */
+.card,
+.rounded-2xl,
+.rounded-xl {
+  background: var(--surface) !important;
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.bg-white {
+  background: var(--surface) !important;
+}
+
+.bg-slate-50,
+.bg-slate-100 {
+  background: var(--surface-2) !important;
+}
+
+/* =============================================
+   STATUS BADGES — vivid & clear
+   ============================================= */
+/* Draft */
+.status-draft {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+/* Submitted */
+.status-submitted {
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+/* Needs Revision */
+.status-revision {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+/* Approved */
+.status-approved {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+/* =============================================
+   INPUTS & SELECTS — high clarity
+   ============================================= */
+input[type="text"],
+input[type="email"],
+input[type="search"],
+select,
+textarea {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.875rem;
+  color: var(--text-primary) !important;
+  background: var(--surface) !important;
+  border: 1.5px solid var(--border) !important;
+  border-radius: var(--radius-sm) !important;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted) !important;
+}
+
+/* =============================================
+   BUTTONS — polished, distinct hierarchy
+   ============================================= */
+button {
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-weight: 600;
+}
+
+/* Primary */
+.btn-primary {
+  background: var(--accent) !important;
+  color: #fff !important;
+  border: none;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: 0 1px 4px rgba(14,165,233,0.3);
+}
+.btn-primary:hover {
+  background: var(--accent-dark) !important;
+  box-shadow: 0 2px 8px rgba(14,165,233,0.4);
+  transform: translateY(-1px);
+}
+
+/* Approve / success */
+.btn-approve {
+  background: var(--green) !important;
+  color: #fff !important;
+  border: none;
+  box-shadow: 0 1px 4px rgba(16,185,129,0.3);
+}
+.btn-approve:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+/* Warning / revision */
+.btn-warn {
+  background: var(--amber) !important;
+  color: #fff !important;
+  border: none;
+}
+.btn-warn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+/* Ghost / secondary */
+.btn-ghost {
+  background: var(--surface-3) !important;
+  color: var(--text-secondary) !important;
+  border: 1px solid var(--border) !important;
+}
+.btn-ghost:hover {
+  background: var(--border) !important;
+  color: var(--text-primary) !important;
+}
+
+/* =============================================
+   TABLE / REPO ROWS
+   ============================================= */
+.table th,
+.table td {
+  color: var(--text-primary) !important;
+  font-size: 0.875rem;
+}
+
+.doc-row {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.12s;
+}
+.doc-row:last-child {
+  border-bottom: none;
+}
+.doc-row:hover {
+  background: #f0f9ff !important;
+}
+
+/* Status group headers */
+.status-group-header {
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-primary) !important;
+  padding: 10px 20px;
+  letter-spacing: 0.01em;
+}
+
+/* =============================================
+   SEARCH BAR — prominent
+   ============================================= */
+.search-container {
+  position: relative;
+  background: var(--surface);
+  border: 1.5px solid var(--border-dark);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.search-container:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(14,165,233,0.12);
+}
+
+/* =============================================
+   FILTER TABS
+   ============================================= */
+.filter-tab {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  transition: all 0.15s;
+  border: 1.5px solid transparent;
+  color: var(--text-secondary);
+  background: transparent;
+}
+.filter-tab:hover {
+  background: var(--surface-3);
+  color: var(--text-primary);
+}
+.filter-tab.active {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+  box-shadow: 0 2px 8px rgba(15,25,35,0.18);
+}
+.filter-tab .tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 1px 6px;
+  margin-left: 4px;
+  background: rgba(255,255,255,0.18);
+}
+.filter-tab:not(.active) .tab-count {
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+
+/* =============================================
+   COLUMN HEADERS IN REPO TABLE
+   ============================================= */
+.repo-col-header {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted) !important;
+}
+
+/* =============================================
+   ACTION BUTTONS IN ROWS
+   ============================================= */
+.row-action-view {
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+.row-action-view:hover {
+  background: #e0f2fe;
+  color: var(--accent-dark);
+  border-color: #bae6fd;
+}
+
+.row-action-edit {
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.row-action-edit:hover {
+  background: var(--surface-3);
+  border-color: var(--border-dark);
+}
+
+/* =============================================
+   LOGIN PAGE
+   ============================================= */
+.login-shell {
+  background: linear-gradient(135deg, var(--navy) 0%, #162032 60%, #0f1923 100%) !important;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+.login-shell::before {
+  content: '';
+  position: absolute;
+  top: -200px; right: -200px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(14,165,233,0.12) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+.login-shell::after {
+  content: '';
+  position: absolute;
+  bottom: -150px; left: -150px;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(232,160,32,0.08) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+.login-card {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-xl);
+}
+
+/* =============================================
+   DOCUMENT VIEWER AREA
+   ============================================= */
+.viewer-doc-bg {
+  background: #e8eef4 !important;
+}
+
+.viewer-doc-paper {
+  background: var(--surface) !important;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.06) !important;
+  border-radius: 4px !important;
+}
+
+/* =============================================
+   FORM EDITOR
+   ============================================= */
+.form-section-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted) !important;
+  border-bottom: 1.5px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-section-title .icon-wrap {
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px;
+  color: var(--text-secondary);
+}
+
+/* =============================================
+   TOAST
+   ============================================= */
+.toast-success {
+  background: #ecfdf5 !important;
+  border: 1.5px solid #6ee7b7 !important;
+  color: #065f46 !important;
+}
+.toast-error {
+  background: #fef2f2 !important;
+  border: 1.5px solid #fca5a5 !important;
+  color: #991b1b !important;
+}
+.toast-info {
+  background: #f0f9ff !important;
+  border: 1.5px solid #bae6fd !important;
+  color: #0c4a6e !important;
+}
+
+/* =============================================
+   MONO FONT FOR CODE/IDs
+   ============================================= */
+.font-mono,
+.course-code {
+  font-family: 'DM Mono', ui-monospace, monospace !important;
+}
+
+/* =============================================
+   SCROLLBARS — subtle
+   ============================================= */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--surface-2);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-dark);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* =============================================
+   STAT SUMMARY BAR
+   ============================================= */
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+
+/* =============================================
+   GROUP COLLAPSE TOGGLE
+   ============================================= */
+.group-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--surface-2);
+  border: none;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.group-toggle:hover {
+  background: #e8f4fd;
+}
+
+/* =============================================
+   ROLE BADGE IN HEADER
+   ============================================= */
+.role-badge-hod {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--gold-light) !important;
+  letter-spacing: 0.04em;
+}
+.role-badge-faculty {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #BBC2CC !important;
+  letter-spacing: 0.04em;
+}
+
+/* =============================================
+   FORM — DARK READABLE TEXT (matching PDF spec)
+   ============================================= */
+
+/* All form labels */
+label,
+.form-label {
+  color: #1e293b !important;
+  font-weight: 700 !important;
+  font-size: 0.875rem !important;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* All inputs, selects, textareas in the form */
+input[type="text"],
+input[type="email"],
+input[type="number"],
+input[type="search"],
+select,
+textarea {
+  color: #0f172a !important;
+  font-size: 1rem !important;
+  font-weight: 400 !important;
+}
+
+/* Section headings in the form - bold and visible */
+.text-sm.font-bold.text-slate-700,
+.text-xs.font-semibold.text-slate-500 {
+  color: #0f172a !important;
+  font-size: 1rem !important;
+  font-weight: 800 !important;
+}
+
+/* Table text - all darker and larger */
+table th {
+  color: #1e293b !important;
+  font-weight: 700 !important;
+  font-size: 0.875rem !important;
+}
+
+table td {
+  color: #1e293b !important;
+  font-size: 0.875rem !important;
+}
+
+/* CO labels e.g. CO-1. */
+.text-slate-400.font-bold {
+  color: #4338ca !important;
+  font-weight: 700 !important;
+}
+
+/* Placeholder text — keep lighter */
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8 !important;
+  font-weight: 400 !important;
+}
+
+/* Resource section text */
+.text-xs.text-slate-400.italic {
+  color: #94a3b8 !important;
+}
+
+/* Unit section labels */
+.text-xs.font-semibold.text-slate-500.uppercase {
+  color: #374151 !important;
+  font-weight: 700 !important;
+}
+
+/* Form container background sections */
+.bg-slate-50.p-4.rounded-xl,
+.bg-slate-50.border {
+  background: #f8fafc !important;
+}
+
+/* Teaching method table group header rows */
+.font-bold.text-slate-700 {
+  color: #1e293b !important;
+}
+
+/* Indent rows in teaching table */
+.text-slate-500.text-xs {
+  color: #475569 !important;
+}
+
+/* Assessment paragraph textareas */
+.resize-y {
+  color: #0f172a !important;
+}
+
+/* =============================================
+   FORM SECTION NUMBERS (e.g. "1.", "2.")
+   ============================================= */
+.text-slate-400.font-medium {
+  color: #6366f1 !important;
+  font-weight: 600 !important;
+}
+
+/* =============================================
+   RESPONSIVE DOC ROWS — overflow scroll on small screens
+   ============================================= */
+.doc-row-item {
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  .doc-row-item > div {
+    min-width: 600px;
+  }
+}
+
+
+/* =============================================
+   TRANSITION ANIMATIONS
+   ============================================= */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-in {
+  animation: fadeSlideIn 0.22s ease both;
+}
+
+/* =============================================
+   OVERRIDES FOR INLINE TAILWIND CLASSES
+   that may conflict
+   ============================================= */
+.text-slate-900, .text-slate-800 { color: var(--text-primary) !important; }
+.text-slate-700, .text-slate-600 { color: var(--text-secondary) !important; }
+.text-slate-500, .text-slate-400 { color: var(--text-muted) !important; }
+.border-slate-200 { border-color: var(--border) !important; }
+.bg-cyan { background: #f0f9ff !important; }
