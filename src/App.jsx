@@ -26,23 +26,67 @@ const determineUserRole = (account) => {
 };
 
 // ==========================================
-// 2. ACADEMIC YEAR & SEMESTER HELPERS
+// 2. BTECH BATCH & SEMESTER HELPERS
 // ==========================================
-const generateAcademicYears = () => {
-  const years = [];
-  for (let y = new Date().getFullYear(); y >= 2013; y--) {
-    years.push(`${y}-${String(y + 1).slice(2)}`);
+
+// Generate BTech batch options (4-year programs): e.g. "BTech_2021-2025"
+const generateBTechBatches = () => {
+  const batches = [];
+  const currentYear = new Date().getFullYear();
+  // Generate batches from 2013 intake up to current year intake
+  for (let startYear = currentYear; startYear >= 2013; startYear--) {
+    const endYear = startYear + 4;
+    batches.push(`BTech_${startYear}-${endYear}`);
   }
-  return years;
+  return batches;
 };
-const ACADEMIC_YEARS = generateAcademicYears();
+const BTECH_BATCHES = generateBTechBatches();
+
+// For display: "BTech 2021–2025 (Year 1)" etc.
+const getBatchDisplayLabel = (batch) => {
+  if (!batch) return batch;
+  // e.g. "BTech_2021-2025" → "BTech 2021–2025"
+  return batch.replace('BTech_', 'BTech ').replace('-', '–');
+};
+
+// Derive which academic year within the program a semester belongs to
+// Sem 1-2 → Year 1, Sem 3-4 → Year 2, Sem 5-6 → Year 3, Sem 7-8 → Year 4
+const getSemesterYear = (sem) => Math.ceil(parseInt(sem) / 2);
+
+// Given a batch like "BTech_2021-2025" and a semester, compute the calendar academic year
+// e.g. batch 2021-2025, sem 3 → Year 2 → "2022-23"
+const getCalendarYearForSemester = (batch, sem) => {
+  if (!batch || !sem) return '';
+  const match = batch.match(/BTech_(\d{4})-(\d{4})/);
+  if (!match) return '';
+  const startYear = parseInt(match[1]);
+  const yearInProgram = getSemesterYear(sem); // 1-4
+  const calStart = startYear + yearInProgram - 1;
+  return `${calStart}-${String(calStart + 1).slice(2)}`;
+};
+
+const getCurrentBatch = () => {
+  const y = new Date().getFullYear();
+  // Default to the most recent intake whose Year 1 has already started
+  return `BTech_${y}-${y + 4}`;
+};
+
 const SEMESTERS = ['1', '2', '3', '4', '5', '6', '7', '8'];
-const SEMESTER_LABELS = { '1': 'Sem I', '2': 'Sem II', '3': 'Sem III', '4': 'Sem IV', '5': 'Sem V', '6': 'Sem VI', '7': 'Sem VII', '8': 'Sem VIII' };
-const getCurrentAcademicYear = () => {
-  const now = new Date();
-  const y = now.getFullYear();
-  return now.getMonth() + 1 >= 6 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`;
+const SEMESTER_LABELS = {
+  '1': 'Sem I (Year 1)',   '2': 'Sem II (Year 1)',
+  '3': 'Sem III (Year 2)', '4': 'Sem IV (Year 2)',
+  '5': 'Sem V (Year 3)',   '6': 'Sem VI (Year 3)',
+  '7': 'Sem VII (Year 4)', '8': 'Sem VIII (Year 4)'
 };
+const SEMESTER_LABELS_SHORT = { '1': 'Sem I', '2': 'Sem II', '3': 'Sem III', '4': 'Sem IV', '5': 'Sem V', '6': 'Sem VI', '7': 'Sem VII', '8': 'Sem VIII' };
+
+// Group semesters by program year for UI display
+const SEMESTER_YEAR_GROUPS = [
+  { year: 1, label: 'Year 1', semesters: ['1', '2'] },
+  { year: 2, label: 'Year 2', semesters: ['3', '4'] },
+  { year: 3, label: 'Year 3', semesters: ['5', '6'] },
+  { year: 4, label: 'Year 4', semesters: ['7', '8'] },
+];
 
 // ==========================================
 // 3. SVG ICON LIBRARY
@@ -128,7 +172,7 @@ const STATUS_CONFIG = {
 };
 
 const emptyFormState = {
-  metadata: { originalAuthor: '', createdDate: '', lastModifiedBy: '', lastModifiedDate: '', academicYear: getCurrentAcademicYear(), semester: '1' },
+  metadata: { originalAuthor: '', createdDate: '', lastModifiedBy: '', lastModifiedDate: '', batch: getCurrentBatch(), semester: '1' },
   basicInfo: { courseTitle: '', courseCode: '', courseType: '', department: '', faculty: '' },
   summary: '',
   credits: { numberOfCredits: '', creditStructure: '', totalHours: '', weeksInSemester: '', departmentResponsible: '', totalCourseMarks: '', passCriterion: '', attendanceRequirement: '' },
@@ -280,29 +324,30 @@ const MSGraphService = {
 
       await Promise.all(rootChildren.map(async (child) => {
         if (child.folder) {
-          const yearName = child.name;
-          if (yearName === 'Approved_Docs') return;
+          const folderName = child.name;
+          if (folderName === 'Approved_Docs') return;
           const semChildren = await this.listChildren(token, target.driveId, child.id);
           await Promise.all(semChildren.map(async (semChild) => {
             if (semChild.folder) {
               const semNum = semChild.name.replace('Semester_', '');
               const semFiles = await this.listChildren(token, target.driveId, semChild.id);
               for (const f of semFiles) {
-                if (f.name.endsWith('.json')) fileEntries.push({ fileItem: f, academicYear: yearName, semester: semNum });
+                if (f.name.endsWith('.json')) fileEntries.push({ fileItem: f, folderBatch: folderName, semester: semNum });
               }
             } else if (semChild.name.endsWith('.json')) {
-              fileEntries.push({ fileItem: semChild, academicYear: yearName, semester: '1' });
+              fileEntries.push({ fileItem: semChild, folderBatch: folderName, semester: '1' });
             }
           }));
         } else if (child.name.endsWith('.json')) {
-          fileEntries.push({ fileItem: child, academicYear: null, semester: null });
+          fileEntries.push({ fileItem: child, folderBatch: null, semester: null });
         }
       }));
 
-      const docs = await Promise.all(fileEntries.map(async ({ fileItem: f, academicYear: folderYear, semester: folderSem }) => {
+      const docs = await Promise.all(fileEntries.map(async ({ fileItem: f, folderBatch, semester: folderSem }) => {
         const content = await this.getSpecificationContent(f.id);
         const meta = content?.metadata || {};
-        const academicYear = meta.academicYear || folderYear || getCurrentAcademicYear();
+        // Support both old `academicYear` field and new `batch` field for backward compatibility
+        const batch = meta.batch || (meta.academicYear ? `BTech_${meta.academicYear}` : null) || folderBatch || getCurrentBatch();
         const semester = meta.semester || folderSem || '1';
         return {
           id: f.id,
@@ -312,7 +357,9 @@ const MSGraphService = {
           lastModifiedBy: meta.lastModifiedBy || meta.originalAuthor || content?.author || 'Unknown',
           lastModifiedDate: meta.lastModifiedDate || new Date(f.lastModifiedDateTime).toISOString(),
           createdDate: meta.createdDate || new Date(f.createdDateTime || f.lastModifiedDateTime).toISOString(),
-          academicYear,
+          batch,
+          // Derived calendar year for display
+          academicYear: getCalendarYearForSemester(batch, semester),
           semester,
           status: content?.status || 'Draft',
           data: content
@@ -330,26 +377,28 @@ const MSGraphService = {
       const now = new Date().toISOString();
 
       const existingMeta = formData.metadata || {};
-      const academicYear = existingMeta.academicYear || getCurrentAcademicYear();
+      const batch = existingMeta.batch || getCurrentBatch();
       const semester = existingMeta.semester || '1';
       const semFolderName = `Semester_${semester}`;
+      // Use batch name as top-level folder (e.g. "BTech_2021-2025")
+      const batchFolderName = batch;
 
       const updatedMetadata = {
         originalAuthor: isNewDocument ? accountName : (existingMeta.originalAuthor || accountName),
         createdDate: isNewDocument ? now : (existingMeta.createdDate || now),
         lastModifiedBy: accountName,
         lastModifiedDate: now,
-        academicYear,
+        batch,
         semester,
       };
 
       if (!isNewDocument && previousMeta) {
-        const prevYear = previousMeta.academicYear || getCurrentAcademicYear();
+        const prevBatch = previousMeta.batch || previousMeta.academicYear || getCurrentBatch();
         const prevSem = previousMeta.semester || '1';
-        if (prevYear !== academicYear || prevSem !== semester) {
+        if (prevBatch !== batch || prevSem !== semester) {
           const prevSemFolderName = `Semester_${prevSem}`;
-          const oldYearFolderId = await this.ensureFolder(token, target.driveId, target.folderId, prevYear);
-          const oldSemFolderId = await this.ensureFolder(token, target.driveId, oldYearFolderId, prevSemFolderName);
+          const oldBatchFolderId = await this.ensureFolder(token, target.driveId, target.folderId, prevBatch);
+          const oldSemFolderId = await this.ensureFolder(token, target.driveId, oldBatchFolderId, prevSemFolderName);
           const files = await this.listChildren(token, target.driveId, oldSemFolderId);
           const file = files.find(f => f.name === `${safeCode}.json`);
           if (file) {
@@ -361,8 +410,8 @@ const MSGraphService = {
         }
       }
 
-      const yearFolderId = await this.ensureFolder(token, target.driveId, target.folderId, academicYear);
-      const semFolderId = await this.ensureFolder(token, target.driveId, yearFolderId, semFolderName);
+      const batchFolderId = await this.ensureFolder(token, target.driveId, target.folderId, batchFolderName);
+      const semFolderId = await this.ensureFolder(token, target.driveId, batchFolderId, semFolderName);
 
       const payload = { ...formData, metadata: updatedMetadata, status: newStatus };
       const url = `https://graph.microsoft.com/v1.0/drives/${target.driveId}/items/${semFolderId}:/${safeCode}.json:/content`;
@@ -378,12 +427,12 @@ const MSGraphService = {
       const target = await this.getTargetFolder(token);
       const safeCode = (courseCode || `Draft_${Date.now()}`).replace(/[^a-zA-Z0-9]/g, '_');
       const meta = formData?.metadata || {};
-      const ay = meta.academicYear || getCurrentAcademicYear();
+      const batch = meta.batch || getCurrentBatch();
       const sem = meta.semester || '1';
 
       const approvedRootId = await this.ensureFolder(token, target.driveId, target.folderId, 'Approved_Docs');
-      const yearFolderId = await this.ensureFolder(token, target.driveId, approvedRootId, ay);
-      const semFolderId = await this.ensureFolder(token, target.driveId, yearFolderId, `Semester_${sem}`);
+      const batchFolderId = await this.ensureFolder(token, target.driveId, approvedRootId, batch);
+      const semFolderId = await this.ensureFolder(token, target.driveId, batchFolderId, `Semester_${sem}`);
 
       const url = `https://graph.microsoft.com/v1.0/drives/${target.driveId}/items/${semFolderId}:/${safeCode}_Approved.docx:/content`;
       const r = await fetch(url, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }, body: blob });
@@ -556,7 +605,7 @@ const EmailModal = ({ docData, docMeta, onClose, showToast }) => {
   const [body, setBody] = useState(
     `Dear Recipient,\n\nPlease find attached the course specification document for:\n\n` +
     `Course: ${docData?.basicInfo?.courseTitle || ''} (${docData?.basicInfo?.courseCode || ''})\n` +
-    `Academic Year: ${docMeta?.academicYear || ''} · ${SEMESTER_LABELS[docMeta?.semester] || ''}\n` +
+    `Academic Year: ${getBatchDisplayLabel(docMeta?.batch||docMeta?.academicYear||'')} · ${SEMESTER_LABELS_SHORT[docMeta?.semester] || ''}\n` +
     `Status: ${docMeta?.status || ''}\n\n` +
     `This document has been generated from the MSRUAS Course Specification Portal.\n\nRegards`
   );
@@ -607,7 +656,7 @@ const EmailModal = ({ docData, docMeta, onClose, showToast }) => {
             </div>
             <div>
               <h3 className="font-bold text-slate-900 text-base leading-tight">Send via Outlook</h3>
-              <p className="text-xs text-slate-400">{docData?.basicInfo?.courseCode} · {docMeta?.academicYear}</p>
+              <p className="text-xs text-slate-400">{docData?.basicInfo?.courseCode} · {getBatchDisplayLabel(docMeta?.batch||docMeta?.academicYear)}</p>
             </div>
           </div>
           <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition"><Ic name="x" size={16}/></button>
@@ -696,7 +745,7 @@ const DocumentViewer = ({ docMeta, docData, onBack, onEdit, canEdit, showToast, 
           </button>
           <div className="min-w-0">
             <h2 style={{fontWeight:800,fontSize:'1rem',color:'#fff',margin:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontFamily:'DM Sans,sans-serif'}}>{docData?.basicInfo?.courseTitle || 'Untitled Document'}</h2>
-            <p style={{fontSize:'0.75rem',color:'rgba(255,255,255,0.6)',margin:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{docData?.basicInfo?.courseCode} · {docMeta?.academicYear} · {SEMESTER_LABELS[docMeta?.semester]||`Sem ${docMeta?.semester}`}</p>
+            <p style={{fontSize:'0.75rem',color:'rgba(255,255,255,0.6)',margin:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{docData?.basicInfo?.courseCode} · {getBatchDisplayLabel(docMeta?.batch||docMeta?.academicYear)} · {SEMESTER_LABELS_SHORT[docMeta?.semester]||`Sem ${docMeta?.semester}`} (Year {getSemesterYear(docMeta?.semester||'1')})</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
@@ -750,7 +799,7 @@ const DocumentViewer = ({ docMeta, docData, onBack, onEdit, canEdit, showToast, 
         <span style={{display:'inline-flex',alignItems:'center',gap:'5px'}}><Ic name="clock" size={11} style={{color:'#64748b'}}/> <strong style={{color:'#0f172a',fontWeight:600}}>Created:</strong>&nbsp;{fmt(meta.createdDate||docMeta?.createdDate)}</span>
         <span style={{display:'inline-flex',alignItems:'center',gap:'5px'}}><Ic name="edit" size={11} style={{color:'#64748b'}}/> <strong style={{color:'#0f172a',fontWeight:600}}>Modified by:</strong>&nbsp;{meta.lastModifiedBy||'—'}</span>
         <span style={{display:'inline-flex',alignItems:'center',gap:'5px'}}><Ic name="clock" size={11} style={{color:'#64748b'}}/> <strong style={{color:'#0f172a',fontWeight:600}}>Modified:</strong>&nbsp;{fmt(meta.lastModifiedDate||docMeta?.lastModifiedDate)}</span>
-        <span style={{display:'inline-flex',alignItems:'center',gap:'5px'}}><Ic name="folder" size={11} style={{color:'#64748b'}}/> <strong style={{color:'#0f172a',fontWeight:600}}>Location:</strong>&nbsp;{meta.academicYear||docMeta?.academicYear} / Semester_{meta.semester||docMeta?.semester}</span>
+        <span style={{display:'inline-flex',alignItems:'center',gap:'5px'}}><Ic name="folder" size={11} style={{color:'#64748b'}}/> <strong style={{color:'#0f172a',fontWeight:600}}>Location:</strong>&nbsp;{getBatchDisplayLabel(meta.batch||docMeta?.batch||meta.academicYear||docMeta?.academicYear)} / Semester_{meta.semester||docMeta?.semester}</span>
       </div>
 
       <div className="flex-1 overflow-auto p-4 sm:p-8 flex flex-col items-center pb-20 viewer-doc-bg" style={{background:'#e8eef4'}}>
@@ -829,7 +878,7 @@ const CourseForm = ({ initialData, currentStatus, role, onSave, onCancel }) => {
           <div>
             <h2 style={{fontSize:'1.125rem',fontWeight:800,color:'#0f172a',margin:0,letterSpacing:'-0.02em'}}>Course Specification Editor</h2>
             <p style={{fontSize:'0.75rem',color:'#94a3b8',margin:'2px 0 0',display:'flex',alignItems:'center',gap:'4px'}}>
-              <Ic name="folder" size={11}/> {formData.metadata?.academicYear} / Semester_{formData.metadata.semester}
+              <Ic name="folder" size={11}/> {getBatchDisplayLabel(formData.metadata?.batch || getCurrentBatch())} / Semester_{formData.metadata.semester}
             </p>
           </div>
         </div>
@@ -874,19 +923,36 @@ const CourseForm = ({ initialData, currentStatus, role, onSave, onCancel }) => {
           <SectionTitle icon="tag" num="" title="Academic Context"/>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
             <div>
-              <label className="block text-sm font-bold text-slate-900 mb-1.5">Academic Year <span className="text-red-400">*</span></label>
-              <select className={ic} value={formData.metadata.academicYear} onChange={e=>hN('metadata','academicYear',e.target.value)}>
-                {ACADEMIC_YEARS.map(y=><option key={y} value={y}>{y}</option>)}
+              <label className="block text-sm font-bold text-slate-900 mb-1.5">BTech Batch (Program) <span className="text-red-400">*</span></label>
+              <select className={ic} value={formData.metadata.batch || getCurrentBatch()} onChange={e=>hN('metadata','batch',e.target.value)}>
+                {BTECH_BATCHES.map(b=><option key={b} value={b}>{getBatchDisplayLabel(b)}</option>)}
               </select>
+              <p className="text-xs text-slate-400 mt-1">Select the 4-year BTech intake batch this course belongs to.</p>
             </div>
             <div>
               <label className="block text-sm font-bold text-slate-900 mb-1.5">Semester <span className="text-red-400">*</span></label>
               <select className={ic} value={formData.metadata.semester} onChange={e=>hN('metadata','semester',e.target.value)}>
-                {SEMESTERS.map(s=><option key={s} value={s}>{SEMESTER_LABELS[s]}</option>)}
+                {SEMESTER_YEAR_GROUPS.map(group => (
+                  <optgroup key={group.year} label={`── ${group.label} ──`}>
+                    {group.semesters.map(s => (
+                      <option key={s} value={s}>{SEMESTER_LABELS_SHORT[s]}</option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
+              <p className="text-xs text-slate-400 mt-1">
+                Program Year: <strong>Year {getSemesterYear(formData.metadata.semester)}</strong>
+                {' · '}Calendar Year: <strong>{getCalendarYearForSemester(formData.metadata.batch || getCurrentBatch(), formData.metadata.semester)}</strong>
+              </p>
             </div>
           </div>
-          <p className="text-sm text-slate-600 mt-2 flex items-center gap-1.5"><Ic name="folder" size={12}/>File will be saved to: <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-semibold">{formData.metadata.academicYear}/Semester_{formData.metadata.semester}/</span></p>
+          <p className="text-sm text-slate-600 mt-2 flex items-center gap-1.5">
+            <Ic name="folder" size={12}/>
+            File will be saved to:{' '}
+            <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-semibold">
+              {formData.metadata.batch || getCurrentBatch()}/Semester_{formData.metadata.semester}/
+            </span>
+          </p>
         </section>
 
         <section>
@@ -1184,10 +1250,10 @@ const DocRow = React.memo(({ doc, idx, border=true, role, onView, onEdit }) => {
             <p style={{fontSize:'0.75rem',color:'#475569',margin:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{doc.courseTitle}</p>
           </div>
         </div>
-        {/* Year */}
+        {/* Batch / Semester */}
         <div>
-          <p style={{fontSize:'0.875rem',fontWeight:600,color:'#1e293b',margin:'0 0 2px'}}>{doc.academicYear||getCurrentAcademicYear()}</p>
-          <p style={{fontSize:'0.75rem',color:'#64748b',margin:0}}>{SEMESTER_LABELS[doc.semester||'1']}</p>
+          <p style={{fontSize:'0.8125rem',fontWeight:700,color:'#1e293b',margin:'0 0 2px'}}>{getBatchDisplayLabel(doc.batch||doc.academicYear||getCurrentBatch())}</p>
+          <p style={{fontSize:'0.72rem',color:'#64748b',margin:0}}>{SEMESTER_LABELS_SHORT[doc.semester||'1']} · Year {getSemesterYear(doc.semester||'1')} · {doc.academicYear||getCalendarYearForSemester(doc.batch,doc.semester)}</p>
         </div>
         {/* Author */}
         <div>
@@ -1235,7 +1301,7 @@ export default function DashboardApp() {
   const [isNewDocument, setIsNewDocument] = useState(false);
   const [toast, setToast] = useState(null);
 
-  const [filterYear, setFilterYear] = useState('all');
+  const [filterBatch, setFilterBatch] = useState('all');
   const [filterSemester, setFilterSemester] = useState('all');
   const [activeTab, setActiveTab] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -1318,7 +1384,9 @@ export default function DashboardApp() {
         await refreshDocuments(); showToast(`Saved · Status: ${newStatus}`,"success");
       } else {
         const now=new Date().toISOString();
-        const newDoc={ id:selectedDocMeta?.id||Date.now(), name:code, courseTitle:formData.basicInfo.courseTitle, originalAuthor:docIsNew?account.name:(selectedDocMeta?.originalAuthor||account.name), lastModifiedBy:account.name, lastModifiedDate:now, createdDate:docIsNew?now:(selectedDocMeta?.createdDate||now), academicYear:formData.metadata?.academicYear||getCurrentAcademicYear(), semester:formData.metadata?.semester||'1', status:newStatus, data:{...formData,metadata:{...formData.metadata,lastModifiedBy:account.name,lastModifiedDate:now}} };
+        const docBatch = formData.metadata?.batch || getCurrentBatch();
+        const docSem = formData.metadata?.semester || '1';
+        const newDoc={ id:selectedDocMeta?.id||Date.now(), name:code, courseTitle:formData.basicInfo.courseTitle, originalAuthor:docIsNew?account.name:(selectedDocMeta?.originalAuthor||account.name), lastModifiedBy:account.name, lastModifiedDate:now, createdDate:docIsNew?now:(selectedDocMeta?.createdDate||now), batch:docBatch, academicYear:getCalendarYearForSemester(docBatch,docSem), semester:docSem, status:newStatus, data:{...formData,metadata:{...formData.metadata,lastModifiedBy:account.name,lastModifiedDate:now}} };
         setDocuments(prev=>[newDoc,...prev.filter(d=>d.id!==newDoc.id)]);
         showToast("Saved locally (Preview Mode).","success");
       }
@@ -1326,17 +1394,17 @@ export default function DashboardApp() {
     } catch(error){ showToast(error.message||"Failed to save. Please try again.","error"); }
   };
 
-  const availableYears = useMemo(()=>[...new Set(documents.map(d=>d.academicYear||getCurrentAcademicYear()))].sort((a,b)=>b.localeCompare(a)),[documents]);
+  const availableBatches = useMemo(()=>[...new Set(documents.map(d=>d.batch||getCurrentBatch()))].sort((a,b)=>b.localeCompare(a)),[documents]);
 
   const filteredDocuments = useMemo(()=>{
     let docs=[...documents];
-    if(filterYear!=='all') docs=docs.filter(d=>(d.academicYear||getCurrentAcademicYear())===filterYear);
+    if(filterBatch!=='all') docs=docs.filter(d=>(d.batch||getCurrentBatch())===filterBatch);
     if(filterSemester!=='all') docs=docs.filter(d=>String(d.semester||'1')===filterSemester);
     if(searchTerm){ const q=searchTerm.toLowerCase(); docs=docs.filter(d=>(d.name||'').toLowerCase().includes(q)||(d.courseTitle||'').toLowerCase().includes(q)||(d.originalAuthor||'').toLowerCase().includes(q)||(d.status||'').toLowerCase().includes(q)); }
     if(activeTab!=='all') docs=docs.filter(d=>d.status===activeTab);
-    docs.sort((a,b)=>{ const yc=(b.academicYear||'').localeCompare(a.academicYear||''); return yc!==0?yc:parseInt(b.semester||0)-parseInt(a.semester||0); });
+    docs.sort((a,b)=>{ const bc=(b.batch||'').localeCompare(a.batch||''); return bc!==0?bc:parseInt(b.semester||0)-parseInt(a.semester||0); });
     return docs;
-  },[documents,filterYear,filterSemester,searchTerm,activeTab]);
+  },[documents,filterBatch,filterSemester,searchTerm,activeTab]);
 
   const statusGroups = useMemo(()=>['Needs Revision','Submitted','Draft','Approved'].map(status=>({ status, docs:filteredDocuments.filter(d=>d.status===status), count:filteredDocuments.filter(d=>d.status===status).length })).filter(g=>g.count>0),[filteredDocuments]);
 
@@ -1421,7 +1489,7 @@ export default function DashboardApp() {
                 <h2 style={{fontSize:'1.5rem',fontWeight:800,color:'#0f172a',letterSpacing:'-0.03em',margin:'0 0 5px',fontFamily:'DM Sans,sans-serif'}}>Department Repository</h2>
                 <p style={{fontSize:'0.8125rem',color:'#64748b',margin:0,display:'flex',alignItems:'center',gap:'6px',fontFamily:'DM Sans,sans-serif'}}>
                   <Ic name="folder" size={13} style={{color:'#94a3b8'}}/>
-                  {documents.length} specification{documents.length!==1?'s':''} across {availableYears.length} academic year{availableYears.length!==1?'s':''}
+                  {documents.length} specification{documents.length!==1?'s':''} across {availableBatches.length} BTech batch{availableBatches.length!==1?'es':''}
                 </p>
               </div>
               {role==='FACULTY'&&(
@@ -1443,16 +1511,20 @@ export default function DashboardApp() {
                 </div>
                 <div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}>
                   <div style={{position:'relative'}}>
-                    <select style={{appearance:'none',paddingLeft:'10px',paddingRight:'28px',paddingTop:'9px',paddingBottom:'9px',border:'1.5px solid #e2e8f0',borderRadius:'10px',fontSize:'0.8125rem',outline:'none',background:'#fff',cursor:'pointer',color:'#334155',fontWeight:600,fontFamily:'DM Sans,sans-serif'}} value={filterYear} onChange={e=>setFilterYear(e.target.value)}>
-                      <option value="all">All Years</option>
-                      {ACADEMIC_YEARS.map(y=><option key={y} value={y}>{y}</option>)}
+                    <select style={{appearance:'none',paddingLeft:'10px',paddingRight:'28px',paddingTop:'9px',paddingBottom:'9px',border:'1.5px solid #e2e8f0',borderRadius:'10px',fontSize:'0.8125rem',outline:'none',background:'#fff',cursor:'pointer',color:'#334155',fontWeight:600,fontFamily:'DM Sans,sans-serif'}} value={filterBatch} onChange={e=>setFilterBatch(e.target.value)}>
+                      <option value="all">All Batches</option>
+                      {availableBatches.map(b=><option key={b} value={b}>{getBatchDisplayLabel(b)}</option>)}
                     </select>
                     <div style={{position:'absolute',right:'8px',top:'50%',transform:'translateY(-50%)',pointerEvents:'none',color:'#94a3b8'}}><Ic name="chevronDown" size={13}/></div>
                   </div>
                   <div style={{position:'relative'}}>
                     <select style={{appearance:'none',paddingLeft:'10px',paddingRight:'28px',paddingTop:'9px',paddingBottom:'9px',border:'1.5px solid #e2e8f0',borderRadius:'10px',fontSize:'0.8125rem',outline:'none',background:'#fff',cursor:'pointer',color:'#334155',fontWeight:600,fontFamily:'DM Sans,sans-serif'}} value={filterSemester} onChange={e=>setFilterSemester(e.target.value)}>
                       <option value="all">All Semesters</option>
-                      {SEMESTERS.map(s=><option key={s} value={s}>{SEMESTER_LABELS[s]}</option>)}
+                      {SEMESTER_YEAR_GROUPS.map(group=>(
+                        <optgroup key={group.year} label={`── ${group.label} ──`}>
+                          {group.semesters.map(s=><option key={s} value={s}>{SEMESTER_LABELS_SHORT[s]}</option>)}
+                        </optgroup>
+                      ))}
                     </select>
                     <div style={{position:'absolute',right:'8px',top:'50%',transform:'translateY(-50%)',pointerEvents:'none',color:'#94a3b8'}}><Ic name="chevronDown" size={13}/></div>
                   </div>
@@ -1502,7 +1574,7 @@ export default function DashboardApp() {
             {filteredDocuments.length>0&&(
               <div className="hidden md:grid grid-cols-12 gap-3 px-5 py-2" style={{fontSize:'0.75rem',fontWeight:700,textTransform:'uppercase',letterSpacing:'0.05em',color:'#64748b'}}>
                 <div className="col-span-3">Course</div>
-                <div className="col-span-2">Academic Year</div>
+                <div className="col-span-2">Batch / Semester</div>
                 <div className="col-span-2">Created By</div>
                 <div className="col-span-2">Last Modified</div>
                 <div className="col-span-1">Status</div>
